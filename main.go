@@ -2,9 +2,11 @@ package main
 
 import (
 	"cdn-server/api"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"net/http"
+	"os"
 
 	"github.com/gin-gonic/gin"
 )
@@ -41,6 +43,41 @@ func main() {
 	config, err := api.ReadConfig()
 	if err != nil {
 		fmt.Println("Error reading config:", err)
+		return
+	}
+
+	jsonData, err := os.ReadFile("info.json")
+	if err != nil {
+		fmt.Println("Error reading json:", err)
+		return
+	}
+
+	var data []api.FileInfo
+	if err := json.Unmarshal(jsonData, &data); err != nil {
+		fmt.Println("Error parsing json:", err)
+		return
+	}
+
+	for i, entry := range data {
+		if entry.CreatedAt == "" {
+			fileInfo, err := os.Stat("files/" + entry.FileName)
+			if err != nil {
+				fmt.Println("Error:", err)
+				continue
+			}
+
+			data[i].CreatedAt = fileInfo.ModTime().Format("2006-01-02")
+		}
+	}
+
+	updatedJSON, err := json.MarshalIndent(data, "", "  ")
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	if err := os.WriteFile("info.json", updatedJSON, 0644); err != nil {
+		fmt.Println("Error:", err)
 		return
 	}
 

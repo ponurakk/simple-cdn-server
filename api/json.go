@@ -5,6 +5,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -36,10 +37,14 @@ func SaveJson(ctx *gin.Context, data []FileInfo) {
 func AppendToJson(ctx *gin.Context, file *multipart.FileHeader, newFileName string) {
 	data := ReadJson(ctx)
 
+	currentTime := time.Now()
+
 	newFile := FileInfo{
 		FileName: newFileName,
 		Original: file.Filename,
 		Size:     file.Size,
+		// Why someone thought that this was a good design choice?
+		CreatedAt: currentTime.Format("2006-01-02"),
 	}
 
 	data = append(data, newFile)

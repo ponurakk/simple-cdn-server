@@ -12,9 +12,10 @@ import (
 )
 
 type FileInfo struct {
-	FileName string `json:"filename"`
-	Original string `json:"original"`
-	Size     int64  `json:"size"`
+	FileName  string `json:"filename"`
+	Original  string `json:"original"`
+	Size      int64  `json:"size"`
+	CreatedAt string `json:"created_at"`
 }
 
 func formatBytes(bytes int64) string {
@@ -62,7 +63,6 @@ func FileGet(ctx *gin.Context) {
 
 func FileGetView(ctx *gin.Context) {
 	file := ctx.Param("file")
-	fmt.Println(file)
 
 	if _, err := os.Stat("./files/" + file); err == nil {
 		ctx.File("./files/" + file)
@@ -96,7 +96,6 @@ func FileSend(ctx *gin.Context) {
 	AppendToJson(ctx, file, newFileName)
 
 	Abort(http.StatusAccepted, "File has been uploaded and available at "+GetUrlPath(newFileName, ctx), ctx)
-	return
 }
 
 func FilesList(ctx *gin.Context) {
@@ -104,16 +103,23 @@ func FilesList(ctx *gin.Context) {
 
 	var templateList string
 	for _, file := range json {
-		noDot := strings.Replace(file.FileName, ".", "", -1)
+		noDot := strings.ReplaceAll(file.FileName, ".", "")
 
 		html := fmt.Sprintf(`
     <tr id="i%[1]s">
       <td><a href="/../files/%[2]s" download="%[3]s" class="uk-link">%[2]s</a></td>
+      <td><a href="/../files/v/%[2]s" target="_blank" class="uk-link">
+				<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+					<circle cx="11" cy="11" r="8"/>
+					<path d="m21 21-4.35-4.35"/>
+				</svg>
+			</a></td>
       <td>%[3]s</td>
       <td>%s</td>
+      <td>%[5]s</td>
       <td><button hx-delete="/files/%[2]s" hx-target="#i%[1]s" class="uk-button uk-button-danger">Delete</button></td>
     </tr>
-      `, noDot, file.FileName, file.Original, formatBytes(file.Size))
+      `, noDot, file.FileName, file.Original, formatBytes(file.Size), file.CreatedAt)
 		templateList += html
 	}
 
